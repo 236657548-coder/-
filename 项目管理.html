@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>PM终极神器 · 最终究极版</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+  :root { --bg:#f9fafb; --card:#ffffff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --primary:#6366f1; --danger:#ef4444; --success:#10b981; }
+  body { background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,sans-serif; min-height:100vh; }
+  .container { max-width:1380px; }
+  .project-card { background:var(--card); border:1.5px solid var(--border); border-radius:20px; transition:all .3s; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .project-card:hover { border-color:var(--primary); box-shadow:0 12px 35px rgba(99,102,241,.18); transform:translateY(-6px); }
+  .progress { height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden; margin:12px 0; }
+  .progress-bar { background:var(--primary); }
+  .step-item { display:flex; align-items:flex-start; gap:12px; padding:10px 0; border-bottom:1px dashed var(--border); }
+  .step-item:last-child { border:none; }
+  .step-text { flex:1; font-size:0.95rem; line-height:1.5; }
+  .step-text.done { text-decoration:line-through; color:#94a3b8; }
+  .step-note { font-size:0.82rem; color:var(--muted); margin-top:4px; font-style:italic; }
+  .btn-minimal { background:none; border:none; color:var(--muted); font-size:1.35rem; padding:4px 8px; border-radius:8px; }
+  .btn-minimal:hover { background:#f1f5f9; color:var(--text); }
+  .deadline { font-size:0.9rem; font-weight:600; }
+  .deadline.overdue { color:var(--danger); }
+  .deadline.soon { color:#f59e0b; }
+  .file-item { background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:10px; margin:8px 0; }
+  .file-item:hover { background:#f1f5f9; }
+  .cert-img { max-height:180px; border-radius:12px; cursor:zoom-in; transition:.3s; box-shadow:0 4px 15px rgba(0,0,0,.1); }
+  .cert-img:hover { transform:scale(1.04); }
+</style>
+</head>
+<body class="p-4 p-md-5">
+
+<div class="container">
+  <div class="d-flex justify-content-between align-items-center mb-5">
+    <h1 class="fw-bold fs-3 mb-0">我的项目</h1>
+    <button class="btn btn-primary rounded-pill px-5 shadow-lg" data-bs-toggle="modal" data-bs-target="#addModal">
+      + 新项目
+    </button>
+  </div>
+  <div id="projectsList" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4"></div>
+</div>
+
+<!-- 主 Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold" id="modalTitle">新建项目</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body pt-2">
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-8">
+            <label class="form-label fw-semibold">项目名称</label>
+            <input type="text" class="form-control form-control-lg" id="name" placeholder="例：美团商家端小程序">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label fw-semibold">截止日期 <span class="text-danger">(必填)</span></label>
+            <input type="date" class="form-control" id="deadline" required>
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <label class="form-label fw-semibold">进度项（点击文字可添加备注）</label>
+            <div>
+              <button class="btn btn-sm btn-outline-primary me-2" onclick="selectAllSteps()">全选</button>
+              <button class="btn btn-sm btn-outline-secondary" onclick="unselectAllSteps()">清空</button>
+            </div>
+          </div>
+          <div id="stepsContainer" class="border rounded-3 p-4 bg-light" style="max-height:480px; overflow-y:auto;"></div>
+          <textarea class="form-control mt-3" id="customSteps" rows="2" placeholder="手动添加其他进度项（每行一个）"></textarea>
+        </div>
+
+        <hr class="my-5">
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-6"><input type="text" class="form-control" id="domain" placeholder="域名"></div>
+          <div class="col-md-6"><input type="text" class="form-control" id="server" placeholder="服务器 / 备注"></div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold text-danger">账号密码</label>
+          <div id="accountsContainer" class="border rounded-3 p-3 bg-light"></div>
+          <button type="button" class="btn btn-sm btn-outline-danger mt-2" onclick="addAccountRow()">+ 添加账号密码</button>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold text-success">证件截图</label>
+          <div id="certsContainer" class="border rounded-3 p-3 bg-light"></div>
+          <button type="button" class="btn btn-sm btn-outline-success mt-2" onclick="addCertRow()">+ 添加证件截图</button>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label fw-semibold text-primary">项目资料（PRD、合同、需求文档等）</label>
+          <div id="filesContainer" class="border rounded-3 p-3 bg-light"></div>
+          <button type="button" class="btn btn-sm btn-outline-primary mt-2" onclick="addFileRow()">+ 上传资料文件</button>
+        </div>
+
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+        <button type="button" class="btn btn-primary px-5 rounded-pill" onclick="saveProject()">保存项目</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// 进度项库
+const STEPS = [
+  "需求文档完成","原型图完成","UI设计完成","开发排期确认","开发进行中","开发提测","测试完成",
+  "小程序提审","小程序审核通过","上线发布","灰度发布","全量上线",
+  "服务器购买/配置","域名购买","域名备案","SSL证书申请","小程序账号注册","微信支付开通",
+  "微信商户号开通","Apple Developer账号","App Store上架","运营推广","数据监控","用户反馈收集"
+];
+
+let db;
+let currentEditId = null;
+
+const request = indexedDB.open("PM_Ultimate_Final", 1);
+request.onupgradeneeded = e => {
+  db = e.target.result;
+  db.createObjectStore('projects', {keyPath:'id', autoIncrement:true});
+};
+request.onsuccess = e => { db = e.target.result; loadProjects(); };
+
+function renderSteps() {
+  const container = document.getElementById('stepsContainer');
+  container.innerHTML = STEPS.map((step, i) => `
+    <div class="form-check mb-3">
+      <input class="form-check-input step-cb" type="checkbox" value="${step}" id="step_${i}">
+      <label class="form-check-label d-flex justify-content-between align-items-center" for="step_${i}" style="cursor:pointer;width:100%;">
+        <span>${step}</span>
+        <input type="text" class="form-control form-control-sm note-input" style="width:340px;display:none;" placeholder="备注" data-index="${i}">
+      </label>
+    </div>
+  `).join('');
+
+  container.querySelectorAll('label').forEach(label => {
+    label.onclick = e => {
+      if (e.target.type === 'checkbox' || e.target.type === 'text') return;
+      const input = label.querySelector('.note-input');
+      input.style.display = input.style.display === 'none' ? 'block' : 'none';
+      if (input.style.display === 'block') input.focus();
+    };
+  });
+}
+
+function selectAllSteps() { document.querySelectorAll('.step-cb').forEach(c => c.checked = true); }
+function unselectAllSteps() { document.querySelectorAll('.step-cb').forEach(c => c.checked = false); }
+
+function addAccountRow(name='', value='') {
+  const div = document.createElement('div');
+  div.className = 'row g-2 mb-2 align-items-center';
+  div.innerHTML = `
+    <div class="col-5"><input type="text" class="form-control form-control-sm" value="${name}" placeholder="名称"></div>
+    <div class="col-6"><input type="password" class="form-control form-control-sm" value="${value}" placeholder="密码/密钥"></div>
+    <div class="col-1"><button type="button" class="btn btn-sm btn-close" onclick="this.parentElement.parentElement.remove()"></button></div>
+  `;
+  document.getElementById('accountsContainer').appendChild(div);
+}
+
+function addCertRow(name='', note='', img='') {
+  const div = document.createElement('div');
+  div.className = 'border rounded-3 p-3 mb-3 bg-light position-relative';
+  div.innerHTML = `
+    <button type="button" class="btn btn-sm btn-close position-absolute top-0 end-0 mt-2 me-2" onclick="this.parentElement.remove()"></button>
+    <input type="text" class="form-control form-control-sm mb-2" value="${name}" placeholder="证件名称">
+    <textarea class="form-control form-control-sm mb-2" rows="2">${note}</textarea>
+    <input type="file" accept="image/*" class="form-control form-control-sm" onchange="previewImage(this)">
+    ${img ? `<img src="${img}" class="cert-img mt-2" onclick="showFull('${img}')">` : ''}
+  `;
+  document.getElementById('certsContainer').appendChild(div);
+}
+
+// 新增：上传任意资料文件
+function addFileRow(name='', fileBase64='', fileName='') {
+  const div = document.createElement('div');
+  div.className = 'file-item position-relative';
+  div.innerHTML = `
+    <button type="button" class="btn btn-sm btn-close position-absolute top-0 end-0 mt-1 me-1" onclick="this.parentElement.remove()"></button>
+    <input type="text" class="form-control form-control-sm mb-2" value="${name}" placeholder="文件描述（如：PRD v1.2、开发合同）">
+    <input type="file" class="form-control form-control-sm" onchange="handleFile(this)">
+    ${fileBase64 ? `<div class="mt-2"><i class="bi bi-file-earmark-text fs-4 text-primary"></i> <a href="${fileBase64}" download="${fileName}" class="ms-2">${fileName || '点击下载'}</a></div>` : ''}
+  `;
+  document.getElementById('filesContainer').appendChild(div);
+}
+
+function handleFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const link = input.parentElement.querySelector('a') || document.createElement('a');
+    link.href = e.target.result;
+    link.download = file.name;
+    link.innerHTML = `<i class="bi bi-download"></i> ${file.name}`;
+    link.className = 'btn btn-sm btn-outline-primary mt-2';
+    if (!input.parentElement.querySelector('a')) input.parentElement.appendChild(link);
+  };
+  reader.readAsDataURL(file);
+}
+
+function previewImage(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.createElement('img');
+    img.src = e.target.result;
+    img.className = 'cert-img mt-2';
+    img.onclick = () => showFull(e.target.result);
+    input.parentElement.appendChild(img);
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function showFull(src) {
+  const m = document.createElement('div');
+  m.className = 'modal fade';
+  m.innerHTML = `<div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content border-0">
+    <div class="modal-body p-0 bg-dark text-center"><img src="${src}" style="max-width:100%;max-height:90vh;border-radius:12px;"></div>
+  </div></div>`;
+  document.body.appendChild(m);
+  new bootstrap.Modal(m).show();
+  m.addEventListener('hidden.bs.modal',()=>m.remove());
+}
+
+function loadProjects() {
+  const tx = db.transaction('projects');
+  tx.objectStore('projects').getAll().onsuccess = e => {
+    const list = document.getElementById('projectsList');
+    list.innerHTML = '';
+    e.target.result
+      .sort((a,b) => (b.updateTime||0) - (a.updateTime||0))
+      .forEach(p => renderProjectCard(p));
+  };
+}
+
+function renderProjectCard(p) {
+  const completed = p.steps?.filter(s => p.progress?.[s]?.done).length || 0;
+  const percent = p.steps?.length ? Math.round(completed / p.steps.length * 100) : 0;
+
+  // 计算倒计时
+  const today = new Date().setHours(0,0,0,0);
+  const deadline = p.deadline ? new Date(p.deadline).setHours(0,0,0,0) : null;
+  let deadlineText = '';
+  if (deadline) {
+    const days = Math.ceil((deadline - today) / (1000*60*60*24));
+    if (days < 0) deadlineText = `<span class="deadline overdue">已超时 ${-days} 天</span>`;
+    else if (days === 0) deadlineText = `<span class="deadline overdue">今天截止！</span>`;
+    else if (days <= 3) deadlineText = `<span class="deadline soon">剩余 ${days} 天</span>`;
+    else deadlineText = `<span class="deadline" style="color:#10b981;">剩余 ${days} 天</span>`;
+  }
+
+  const card = document.createElement('div');
+  card.className = 'col';
+  card.innerHTML = `
+    <div class="project-card p-4">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h5 class="fw-bold mb-1">${p.name}</h5>
+          <div class="small text-muted">
+            ${deadlineText ? deadlineText + ' · ' : ''}
+            ${new Date(p.updateTime).toLocaleDateString()} 更新
+          </div>
+        </div>
+        <div>
+          <button class="btn-minimal" onclick="editProject(${p.id})">✏️</button>
+          <button class="btn-minimal" onclick="deleteProject(${p.id})">✕</button>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold fs-4 text-primary">${percent}%</span>
+          <small class="text-muted">${completed}/${p.steps?.length||0}</small>
+        </div>
+        <div class="progress"><div class="progress-bar" style="width:${percent}%"></div></div>
+      </div>
+
+      <div class="border-top pt-3" style="max-height:300px; overflow-y:auto;">
+        ${(p.steps||[]).map(step => {
+          const data = p.progress?.[step] || {};
+          return `<div class="step-item">
+            <input type="checkbox" ${data.done?'checked':''} onchange="toggleStep(${p.id},'${step.replace(/'/g,"\\'")}',this.checked)">
+            <div class="step-text ${data.done?'done':''}">
+              ${step}
+              ${data.note ? `<div class="step-note">${data.note}</div>` : ''}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+
+      <details class="mt-3">
+        <summary class="text-primary fw-bold small" style="cursor:pointer;">资料·账号·证件（${(p.accounts?.length||0)+(p.certs?.length||0)+(p.files?.length||0)}项）</summary>
+        <div class="mt-3 small">
+          ${(p.files||[]).map(f => `<div class="border rounded p-2 mb-2 bg-light"><i class="bi bi-file-earmark"></i> <a href="${f.data}" download="${f.name}">${f.desc||f.name}</a></div>`).join('')}
+          ${(p.accounts||[]).map(a=>`<div class="border rounded p-2 mb-2 bg-light"><b>${a.name}：</b>${a.value}</div>`).join('')}
+          ${(p.certs||[]).map(c=>`
+            <div class="border rounded p-3 mb-3 bg-light">
+              <b>${c.name}</b>
+              ${c.image?`<div class="mt-2"><img src="${c.image}" class="cert-img" onclick="showFull('${c.image}')"></div>`:''}
+              ${c.note?`<div class="mt-2 text-muted"><small>${c.note.replace(/\n/g,'<br>')}</small></div>`:''}
+            </div>
+          `).join('')}
+        </div>
+      </details>
+
+      ${(p.domain||p.server)?`<div class="mt-3 small text-muted">${p.domain||''}${p.domain&&p.server?' · ':''}${p.server||''}</div>`:''}
+    </div>
+  `;
+  document.getElementById('projectsList').appendChild(card);
+}
+
+async function saveProject() {
+  const name = document.getElementById('name').value.trim();
+  const deadline = document.getElementById('deadline').value;
+  if (!name || !deadline) return alert('项目名称和截止日期必填！');
+
+  const selected = Array.from(document.querySelectorAll('.step-cb:checked')).map(c => c.value);
+  const custom = document.getElementById('customSteps').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  const steps = [...new Set([...selected, ...custom])];
+  if (steps.length === 0) return alert('请至少选择一个进度项');
+
+  const progress = {};
+  document.querySelectorAll('.step-cb:checked').forEach(cb => {
+    const step = cb.value;
+    const noteInput = document.querySelector(`.note-input[data-index="${cb.id.split('_')[1]}"]`);
+    const note = noteInput?.value.trim();
+    if (note) progress[step] = {done:false, note};
+  });
+
+  if (currentEditId) {
+    const old = await new Promise(r => db.transaction('projects').objectStore('projects').get(currentEditId).onsuccess = e => r(e.target.result||{}));
+    Object.assign(progress, old.progress || {});
+  }
+
+  const accounts = []; document.querySelectorAll('#accountsContainer .row').forEach(r=>{const n=r.querySelector('input[type=text]')?.value.trim();const v=r.querySelector('input[type=password]')?.value;if(n)accounts.push({name:n,value:v});});
+  const certs = []; document.querySelectorAll('#certsContainer > div').forEach(d=>{const n=d.querySelector('input[type=text]')?.value.trim();const note=d.querySelector('textarea')?.value.trim();const img=d.querySelector('img');if(n)certs.push({name:n,note, image:img?.src||''});});
+  const files = []; document.querySelectorAll('#filesContainer .file-item').forEach(f=>{const desc=f.querySelector('input[type=text]')?.value.trim();const a=f.querySelector('a');if(a)files.push({desc, name:a.download, data:a.href});});
+
+  const project = { name, deadline, steps, domain:document.getElementById('domain').value.trim(), server:document.getElementById('server').value.trim(), accounts, certs, files, progress, updateTime:Date.now() };
+
+  const tx = db.transaction('projects','readwrite');
+  if (currentEditId) { project.id = currentEditId; tx.objectStore('projects').put(project); }
+  else tx.objectStore('projects').add(project);
+
+  tx.oncomplete = () => {
+    bootstrap.Modal.getInstance(document.getElementById('addModal')).hide();
+    loadProjects();
+  };
+}
+
+function toggleStep(id, step, checked) {
+  db.transaction('projects','readwrite').objectStore('projects').get(id).onsuccess = e => {
+    const p = e.target.result;
+    if (!p.progress) p.progress = {};
+    if (checked) p.progress[step] = p.progress[step] || {done:true};
+    else delete p.progress[step];
+    p.updateTime = Date.now();
+    e.target.source.put(p);
+    setTimeout(loadProjects,100);
+  };
+}
+
+function editProject(id) {
+  db.transaction('projects').objectStore('projects').get(id).onsuccess = e => {
+    const p = e.target.result;
+    currentEditId = id;
+
+    document.getElementById('name').value = p.name||'';
+    document.getElementById('deadline').value = p.deadline||'';
+    document.getElementById('domain').value = p.domain||'';
+    document.getElementById('server').value = p.server||'';
+    document.getElementById('customSteps').value = '';
+
+    document.getElementById('accountsContainer').innerHTML = ''; (p.accounts||[]).forEach(a => addAccountRow(a.name, a.value));
+    document.getElementById('certsContainer').innerHTML = ''; (p.certs||[]).forEach(c => addCertRow(c.name, c.note||'', c.image||''));
+    document.getElementById('filesContainer').innerHTML = ''; (p.files||[]).forEach(f => addFileRow(f.desc||'', f.data, f.name));
+
+    renderSteps();
+
+    setTimeout(() => {
+      p.steps.forEach(step => {
+        const cb = Array.from(document.querySelectorAll('.step-cb')).find(c => c.value === step);
+        if (cb) cb.checked = true;
+        const note = p.progress?.[step]?.note;
+        if (note) {
+          const input = document.querySelector(`.note-input[data-index="${cb.id.split('_')[1]}"]`);
+          if (input) { input.style.display='block'; input.value=note; }
+        }
+      });
+    }, 100);
+
+    document.getElementById('modalTitle').textContent = '编辑项目';
+    new bootstrap.Modal(document.getElementById('addModal')).show();
+  };
+}
+
+function deleteProject(id) {
+  if (confirm('确定彻底删除这个项目吗？所有资料将永久丢失！')) {
+    db.transaction('projects','readwrite').objectStore('projects').delete(id);
+    loadProjects();
+  }
+}
+
+document.getElementById('addModal').addEventListener('show.bs.modal', () => {
+  if (!currentEditId) {
+    document.getElementById('name').value = '';
+    document.getElementById('deadline').value = '';
+    document.getElementById('domain').value = '';
+    document.getElementById('server').value = '';
+    document.getElementById('customSteps').value = '';
+    document.getElementById('accountsContainer').innerHTML = '';
+    document.getElementById('certsContainer').innerHTML = '';
+    document.getElementById('filesContainer').innerHTML = '';
+    addAccountRow(); addCertRow(); addFileRow();
+  }
+  renderSteps();
+});
+
+// 初始化
+addAccountRow(); addCertRow(); addFileRow();
+</script>
+
+<div class="text-center text-muted mt-5 small">
+  产品经理终极神器 · 截止日期倒计时 + 任意文件上传 · 2025年最强版本 · 永久保存离线使用
+</div>
+</body>
+</html>
